@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inbox: Detectives of Deceit</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00ff88;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #00ff88;
+            padding-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            color: #ff0080;
+            text-shadow: 0 0 10px #ff0080;
+            margin-bottom: 10px;
+            animation: titleGlow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes titleGlow {
+            0% { text-shadow: 0 0 10px #ff0080; }
+            100% { text-shadow: 0 0 20px #ff0080, 0 0 30px #ff0080; }
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .score-board, .timer-display {
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid #00ff88;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .score-board:hover, .timer-display:hover {
+            background: rgba(0, 255, 136, 0.2);
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+        }
+
+        .score-board h3, .timer-display h3 {
+            color: #00ff88;
+            margin-bottom: 5px;
+        }
+
+        .score {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .timer {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .timer.warning {
+            color: #ff4444;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .inbox-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .inbox {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #00ff88;
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .inbox h2 {
+            color: #ff0080;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .email-card {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid #444;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            position: relative;
+            transform: translateY(0);
+        }
+
+        .email-card:hover {
+            border-color: #00ff88;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.4);
+            transform: translateY(-5px) scale(1.02);
+        }
+
+        .email-card.selected {
+            border-color: #ff0080;
+            box-shadow: 0 0 20px rgba(255, 0, 128, 0.5);
+            transform: translateY(-3px) scale(1.01);
+            animation: selectedPulse 2s ease-in-out infinite;
+        }
+
+        .email-card.classified {
+            opacity: 0.6;
+            pointer-events: none;
+            transform: scale(0.95);
+            filter: grayscale(50%);
+        }
+
+        .email-card.correct-flash {
+            animation: correctFlash 1s ease-out;
+        }
+
+        .email-card.incorrect-shake {
+            animation: incorrectShake 0.6s ease-out;
+        }
+
+        @keyframes selectedPulse {
+            0% { box-shadow: 0 0 20px rgba(255, 0, 128, 0.5); }
+            50% { box-shadow: 0 0 30px rgba(255, 0, 128, 0.7); }
+            100% { box-shadow: 0 0 20px rgba(255, 0, 128, 0.5); }
+        }
+
+        @keyframes correctFlash {
+            0% { background: rgba(68, 255, 68, 0.8); transform: scale(1.05); }
+            50% { background: rgba(68, 255, 68, 0.4); }
+            100% { background: rgba(0, 0, 0, 0.3); transform: scale(1); }
+        }
+
+        @keyframes incorrectShake {
+            0%, 20%, 40%, 60%, 80% { transform: translateX(-10px); background: rgba(255, 68, 68, 0.6); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(10px); }
+            100% { transform: translateX(0); background: rgba(0, 0, 0, 0.3); }
+        }
+
+        .email-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .email-from {
+            font-weight: bold;
+            color: #00ff88;
+        }
+
+        .email-indicators {
+            display: flex;
+            gap: 10px;
+        }
+
+        .indicator {
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.8rem;
+            background: #333;
+            color: #fff;
+        }
+
+        .indicator.attachment {
+            background: #ff0080;
+        }
+
+        .indicator.link {
+            background: #0080ff;
+        }
+
+        .email-subject {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #fff;
+        }
+
+        .email-preview {
+            color: #ccc;
+            font-size: 0.9rem;
+        }
+
+        .email-viewer {
+            background: rgba(0, 0, 0, 0.4);
+            border: 2px solid #00ff88;
+            border-radius: 15px;
+            padding: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .email-viewer h2 {
+            color: #ff0080;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .email-full {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .email-full .header-info {
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+
+        .email-full .header-info div {
+            margin-bottom: 5px;
+        }
+
+        .email-full .header-info strong {
+            color: #00ff88;
+        }
+
+        .email-body {
+            line-height: 1.6;
+            color: #fff;
+            white-space: pre-wrap;
+        }
+
+        .classification-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .classify-btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .classify-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transition: all 0.5s ease;
+            transform: translate(-50%, -50%);
+        }
+
+        .classify-btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .classify-btn.phishing {
+            background: linear-gradient(135deg, #ff4444, #cc3333);
+            color: white;
+        }
+
+        .classify-btn.ransomware {
+            background: linear-gradient(135deg, #ff8800, #cc6600);
+            color: white;
+        }
+
+        .classify-btn.legitimate {
+            background: linear-gradient(135deg, #44ff44, #33cc33);
+            color: black;
+        }
+
+        .classify-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        .classify-btn:active {
+            transform: translateY(-1px) scale(0.98);
+            transition: all 0.1s ease;
+        }
+
+        .hint-button {
+            display: block;
+            margin: 0 auto 20px auto;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #444, #333);
+            border: 1px solid #666;
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hint-button::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 0, 0.1), transparent);
+            transform: rotate(45deg) translate(-100%, -100%);
+            transition: all 0.6s ease;
+        }
+
+        .hint-button:hover {
+            background: linear-gradient(135deg, #555, #444);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .hint-button:hover::before {
+            transform: rotate(45deg) translate(100%, 100%);
+        }
+
+        .feedback {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+            animation: feedbackSlideIn 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .feedback.correct {
+            background: linear-gradient(135deg, rgba(68, 255, 68, 0.3), rgba(68, 255, 68, 0.1));
+            border: 2px solid #44ff44;
+            color: #44ff44;
+            box-shadow: 0 0 20px rgba(68, 255, 68, 0.3);
+        }
+
+        .feedback.incorrect {
+            background: linear-gradient(135deg, rgba(255, 68, 68, 0.3), rgba(255, 68, 68, 0.1));
+            border: 2px solid #ff4444;
+            color: #ff4444;
+            box-shadow: 0 0 20px rgba(255, 68, 68, 0.3);
+        }
+
+        @keyframes feedbackSlideIn {
+            0% { transform: translateY(50px) scale(0.8); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        .hints {
+            margin-top: 15px;
+            background: rgba(255, 136, 0, 0.1);
+            border: 1px solid #ff8800;
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .hints h4 {
+            color: #ff8800;
+            margin-bottom: 10px;
+        }
+
+        .hints ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .hints li {
+            margin-bottom: 5px;
+            color: #fff;
+        }
+
+        .hints li:before {
+            content: "▶ ";
+            color: #ff8800;
+        }
+
+        .round-summary {
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.8), rgba(26, 26, 46, 0.9));
+            border: 2px solid #ff0080;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            margin: 20px 0;
+            animation: roundSummarySlideUp 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            box-shadow: 0 15px 40px rgba(255, 0, 128, 0.2);
+        }
+
+        @keyframes roundSummarySlideUp {
+            0% { transform: translateY(50px) scale(0.9); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        .next-round-btn, .start-game-btn {
+            background: linear-gradient(135deg, #ff0080, #cc0066);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 20px auto;
+            display: block;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(255, 0, 128, 0.3);
+        }
+
+        .next-round-btn::before, .start-game-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .next-round-btn:hover, .start-game-btn:hover {
+            background: linear-gradient(135deg, #ff3399, #ff0080);
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(255, 0, 128, 0.5);
+        }
+
+        .next-round-btn:hover::before, .start-game-btn:hover::before {
+            left: 100%;
+        }
+
+        .next-round-btn:active, .start-game-btn:active {
+            transform: translateY(-2px) scale(0.98);
+        }
+
+        .start-screen {
+            text-align: center;
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.6), rgba(15, 15, 35, 0.8));
+            border: 2px solid #00ff88;
+            border-radius: 20px;
+            padding: 40px;
+            margin-top: 50px;
+            animation: startScreenFadeIn 1s ease-out;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes startScreenFadeIn {
+            0% { opacity: 0; transform: scale(0.9) translateY(30px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .start-screen h2 {
+            color: #ff0080;
+            margin-bottom: 20px;
+        }
+
+        .start-screen p {
+            color: #fff;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        /* Score Pop-up Animations */
+        .score-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+            font-weight: bold;
+            z-index: 1000;
+            pointer-events: none;
+            animation: scorePopup 1.5s ease-out forwards;
+        }
+
+        .score-popup.positive {
+            color: #44ff44;
+            text-shadow: 0 0 15px #44ff44;
+        }
+
+        .score-popup.negative {
+            color: #ff4444;
+            text-shadow: 0 0 15px #ff4444;
+        }
+
+        @keyframes scorePopup {
+            0% { 
+                transform: translate(-50%, -50%) scale(0.5); 
+                opacity: 0; 
+            }
+            30% { 
+                transform: translate(-50%, -50%) scale(1.2); 
+                opacity: 1; 
+            }
+            100% { 
+                transform: translate(-50%, -80px) scale(1); 
+                opacity: 0; 
+            }
+        }
+
+        /* Glow Effect for Game Elements */
+        .game-element-glow {
+            animation: elementGlow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes elementGlow {
+            0% { box-shadow: 0 0 10px rgba(0, 255, 136, 0.3); }
+            100% { box-shadow: 0 0 25px rgba(0, 255, 136, 0.6); }
+        }
+
+        /* Loading Animation */
+        .loading-spinner {
+            border: 3px solid #333;
+            border-top: 3px solid #00ff88;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Level Selection Styles */
+        .level-selection {
+            margin: 30px 0;
+            text-align: center;
+        }
+
+        .level-selection h3 {
+            color: #00ff88;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+
+        .level-options {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .level-option {
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.4), rgba(15, 15, 35, 0.6));
+            border: 2px solid #444;
+            border-radius: 15px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 200px;
+            max-width: 250px;
+        }
+
+        .level-option:hover {
+            border-color: #00ff88;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 255, 136, 0.2);
+        }
+
+        .level-option.selected {
+            border-color: #ff0080;
+            background: linear-gradient(135deg, rgba(255, 0, 128, 0.1), rgba(0, 255, 136, 0.1));
+            box-shadow: 0 5px 20px rgba(255, 0, 128, 0.3);
+        }
+
+        .level-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            justify-content: center;
+        }
+
+        .level-number {
+            background: linear-gradient(45deg, #ff0080, #00ff88);
+            color: #000;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .level-name {
+            color: #fff;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .level-details {
+            text-align: left;
+        }
+
+        .level-details p {
+            margin: 8px 0;
+            color: #ccc;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        @media (max-width: 768px) {
+            .inbox-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .game-info {
+                flex-direction: column;
+            }
+            
+            .classification-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .classify-btn {
+                min-width: 200px;
+            }
+            
+            .level-options {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .level-option {
+                width: 90%;
+                max-width: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>INBOX: DETECTIVES OF DECEIT</h1>
+            <p>Identifica correos maliciosos y protege tu organización</p>
+        </div>
+
+        <div id="startScreen" class="start-screen">
+            <h2>Bienvenido Detective</h2>
+            <p>Tu misión es identificar correos electrónicos maliciosos en esta bandeja de entrada.</p>
+            
+            <div class="level-selection">
+                <h3>Selecciona tu Nivel de Dificultad</h3>
+                <div class="level-options">
+                    <div class="level-option" onclick="selectLevel(1)">
+                        <div class="level-header">
+                            <span class="level-number">1</span>
+                            <span class="level-name">PRINCIPIANTE</span>
+                        </div>
+                        <div class="level-details">
+                            <p>📧 3 emails por ronda</p>
+                            <p>⏰ 7 minutos de tiempo</p>
+                            <p>💡 Pistas gratuitas</p>
+                            <p>🎯 Emails con señales obvias</p>
+                        </div>
+                    </div>
+                    
+                    <div class="level-option selected" onclick="selectLevel(2)">
+                        <div class="level-header">
+                            <span class="level-number">2</span>
+                            <span class="level-name">INTERMEDIO</span>
+                        </div>
+                        <div class="level-details">
+                            <p>📧 5 emails por ronda</p>
+                            <p>⏰ 5 minutos de tiempo</p>
+                            <p>💡 Pistas -10 puntos</p>
+                            <p>🎯 Mezcla de dificultades</p>
+                        </div>
+                    </div>
+                    
+                    <div class="level-option" onclick="selectLevel(3)">
+                        <div class="level-header">
+                            <span class="level-number">3</span>
+                            <span class="level-name">EXPERTO</span>
+                        </div>
+                        <div class="level-details">
+                            <p>📧 7 emails por ronda</p>
+                            <p>⏰ 3 minutos de tiempo</p>
+                            <p>💡 Sin pistas disponibles</p>
+                            <p>🎯 Solo emails sofisticados</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <p><strong>Puntuación:</strong> Correcto rápido +100, Correcto tardío +60, Incorrecto -50</p>
+            <button class="start-game-btn" onclick="startGame()">INICIAR JUEGO</button>
+        </div>
+
+        <div id="gameScreen" style="display: none;">
+            <div class="game-info">
+                <div class="score-board">
+                    <h3>Puntuación</h3>
+                    <div class="score" id="score">0</div>
+                </div>
+                <div class="timer-display">
+                    <h3>Tiempo Restante</h3>
+                    <div class="timer" id="timer">5:00</div>
+                </div>
+                <div class="score-board">
+                    <h3>Ronda</h3>
+                    <div class="score" id="round">1</div>
+                </div>
+            </div>
+
+            <div class="inbox-container">
+                <div class="inbox">
+                    <h2>📧 Bandeja de Entrada</h2>
+                    <div id="emailList"></div>
+                </div>
+
+                <div class="email-viewer">
+                    <h2>📖 Visor de Correo</h2>
+                    <div id="emailContent">
+                        <p style="text-align: center; color: #666; margin-top: 50px;">
+                            Selecciona un correo para ver su contenido completo
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="roundSummary" class="round-summary" style="display: none;">
+                <h2>Resumen de la Ronda</h2>
+                <div id="summaryContent"></div>
+                <button class="next-round-btn" onclick="nextRound()">SIGUIENTE RONDA</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dataset de correos electrónicos
+        const emailDatabase = [
+            // PHISHING EMAILS
+            {
+                id: 1,
+                type: 'phishing',
+                difficulty: 'easy',
+                from_display: 'banco@bancosantander.com',
+                from_real: 'noreply@b4nc0-s4nt4nd3r.tk',
+                subject: '🚨 URGENTE: Su cuenta será suspendida en 24 horas',
+                preview: 'Estimado cliente, hemos detectado actividad sospechosa en su cuenta...',
+                body: `Estimado cliente,
+
+Hemos detectado actividad sospechosa en su cuenta bancaria y por medidas de seguridad necesitamos que verifique su identidad INMEDIATAMENTE.
+
+Si no actúa en las próximas 24 horas, su cuenta será SUSPENDIDA PERMANENTEMENTE.
+
+Haga clic en el siguiente enlace para verificar su cuenta:
+https://banco-santander-verificacion.tk/secure-login
+
+Atentamente,
+Departamento de Seguridad
+Banco Santander`,
+                hasAttachment: false,
+                hasLink: true,
+                hints: [
+                    'El dominio real (.tk) no coincide con el dominio oficial del banco',
+                    'Uso de urgencia extrema para presionar al usuario',
+                    'Enlace sospechoso que redirige a un dominio falso'
+                ]
+            },
+            {
+                id: 2,
+                type: 'phishing',
+                difficulty: 'easy',
+                from_display: 'soporte@paypal.com',
+                from_real: 'account-verify@payp4l-security.org',
+                subject: 'Verificación de cuenta requerida - Acción necesaria',
+                preview: 'Su cuenta PayPal requiere verificación inmediata para continuar...',
+                body: `Hola,
+
+Su cuenta de PayPal ha sido limitada debido a actividad inusual. Para restaurar el acceso completo, debe verificar su información de cuenta.
+
+Por favor complete la verificación haciendo clic aquí:
+https://paypal-security-center.org/verify-account
+
+Información requerida:
+- Número de tarjeta de crédito
+- Código de seguridad
+- Fecha de vencimiento
+
+Gracias por su cooperación.
+
+Equipo de Seguridad PayPal`,
+                hasAttachment: false,
+                hasLink: true,
+                hints: [
+                    'PayPal nunca solicita información de tarjeta por correo electrónico',
+                    'El dominio .org no es el dominio oficial de PayPal',
+                    'Solicitud de información sensible mediante enlace externo'
+                ]
+            },
+            {
+                id: 3,
+                type: 'phishing',
+                difficulty: 'easy',
+                from_display: 'security@microsoft.com',
+                from_real: 'alerts@micr0s0ft-security.net',
+                subject: 'Alerta de seguridad: Nuevo inicio de sesión detectado',
+                preview: 'Se ha detectado un inicio de sesión desde una ubicación no reconocida...',
+                body: `Hola,
+
+Hemos detectado un inicio de sesión en su cuenta de Microsoft desde:
+Ubicación: Lagos, Nigeria
+Dispositivo: iPhone desconocido
+Fecha: Hoy a las 3:47 AM
+
+Si este no fue usted, haga clic inmediatamente en el enlace siguiente para proteger su cuenta:
+
+https://microsoft-security-alert.net/secure-account
+
+Si no actúa en 2 horas, su cuenta podría estar en riesgo.
+
+Equipo de Seguridad Microsoft`,
+                hasAttachment: false,
+                hasLink: true,
+                hints: [
+                    'Microsoft nunca usa dominios .net para alertas de seguridad oficial',
+                    'La ubicación sospechosa (Nigeria) es un indicador común de phishing',
+                    'Presión temporal irreal para forzar acción inmediata'
+                ]
+            },
+
+            // RANSOMWARE/EXTORSIÓN EMAILS
+            {
+                id: 4,
+                type: 'ransomware',
+                difficulty: 'easy',
+                from_display: 'anonymous@darkweb.onion',
+                from_real: 'r4ns0mw4re.king@protonmail.com',
+                subject: 'Todos sus archivos han sido encriptados - PAGUE AHORA',
+                preview: 'Sus archivos han sido encriptados con algoritmo militar...',
+                body: `ATENCIÓN:
+
+Todos los archivos en su red han sido encriptados con algoritmo militar AES-256.
+
+ESTO NO ES UNA BROMA.
+
+Para recuperar sus archivos debe pagar 5 Bitcoin (aproximadamente $150,000 USD) a la siguiente dirección:
+
+1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa
+
+INSTRUCCIONES:
+1. Compre Bitcoin en cualquier exchange
+2. Envíe el pago a la dirección indicada
+3. Envíe el ID de transacción a este correo
+4. Recibirá la clave de desencriptación en 24 horas
+
+ADVERTENCIA: Intentar restaurar desde backups resultará en la eliminación permanente de todos sus archivos.
+
+Tiene 72 horas. Después de eso, el precio se duplicará.
+
+- CryptoLocker Gang`,
+                hasAttachment: false,
+                hasLink: false,
+                hints: [
+                    'Solicita pago en criptomonedas, método preferido de ransomware',
+                    'Amenaza creíble sobre encriptación de archivos',
+                    'Presión temporal extrema con amenaza de aumento de precio'
+                ]
+            },
+            {
+                id: 5,
+                type: 'ransomware',
+                difficulty: 'easy',
+                from_display: 'system.admin@localhost',
+                from_real: 'blackhat.hacker@tutanota.com',
+                subject: 'RE: Sus fotos privadas - Propuesta comercial',
+                preview: 'He obtenido acceso a su dispositivo y tengo material comprometedor...',
+                body: `Saludos,
+
+He obtenido acceso completo a su dispositivo durante los últimos 2 meses y he recopilado información muy interesante sobre usted.
+
+Tengo:
+- 47 videos comprometedores suyos
+- Su historial de navegación completo
+- Acceso a sus contactos y redes sociales
+- Capturas de pantalla de conversaciones privadas
+
+Si no quiere que esta información se haga pública, debe enviarme $2,000 USD en Bitcoin a esta dirección:
+
+3FKjqWPrJJN8VJLfyNKyq1QqH8yBNhA2Pw
+
+Una vez reciba el pago, eliminaré todo el material y nunca volverá a saber de mí.
+
+Tiene 48 horas. Si contacta a la policía o intenta rastrearme, toda la información será publicada automáticamente.
+
+Este mensaje se autodestruirá en 24 horas.`,
+                hasAttachment: false,
+                hasLink: false,
+                hints: [
+                    'Extorsión típica de sextorsión con amenazas personales',
+                    'Demanda de Bitcoin para mantener anonimato del atacante',
+                    'Amenaza de exposición pública para presionar el pago'
+                ]
+            },
+
+            // LEGITIMATE EMAILS
+            {
+                id: 6,
+                type: 'legitimate',
+                difficulty: 'easy',
+                from_display: 'notifications@github.com',
+                from_real: 'notifications@github.com',
+                subject: 'Your security alert settings have been updated',
+                preview: 'Hi there, we are writing to let you know that your security alert...',
+                body: `Hi there,
+
+We are writing to let you know that your security alert settings for your GitHub account have been updated.
+
+What changed:
+- Email notifications for new device sign-ins: Enabled
+- Security vulnerability alerts: Enabled
+- Dependency security updates: Enabled
+
+If you made these changes, no further action is required. If you did not make these changes, please review your account security settings at:
+https://github.com/settings/security
+
+If you have any questions, you can reply to this email or contact our support team.
+
+Best regards,
+The GitHub Team
+
+You can manage your notification preferences at:
+https://github.com/settings/notifications`,
+                hasAttachment: false,
+                hasLink: true,
+                hints: []
+            },
+            {
+                id: 7,
+                type: 'legitimate',
+                difficulty: 'easy',
+                from_display: 'noreply@linkedin.com',
+                from_real: 'noreply@linkedin.com',
+                subject: 'Weekly job recommendations for Software Developer',
+                preview: 'We found new job opportunities that match your profile...',
+                body: `Hello,
+
+Here are this week's job recommendations based on your profile and preferences:
+
+🏢 Senior Software Developer - TechCorp Inc.
+📍 Madrid, Spain | Full-time | €60,000 - €80,000
+
+🏢 Full Stack Developer - StartupXYZ
+📍 Remote | Contract | €50 - €70/hour
+
+🏢 Backend Developer - Innovation Labs
+📍 Barcelona, Spain | Full-time | €55,000 - €75,000
+
+Click here to view all recommendations and apply:
+https://linkedin.com/jobs/recommendations
+
+To stop receiving these emails, adjust your job alert settings in your LinkedIn account.
+
+Best,
+The LinkedIn Jobs Team`,
+                hasAttachment: false,
+                hasLink: true,
+                hints: []
+            },
+            {
+                id: 8,
+                type: 'legitimate',
+                difficulty: 'medium',
+                from_display: 'orders@amazon.com',
+                from_real: 'ship-confirm@amazon.com',
+                subject: 'Your order #113-7564829-1234567 has shipped',
+                preview: 'Good news! Your order has been shipped and is on its way...',
+                body: `Hello,
+
+Good news! The following items from order #113-7564829-1234567 have shipped:
+
+📦 "The Pragmatic Programmer" by David Thomas
+   Quantity: 1
+   Estimated delivery: Tomorrow by 8 PM
+
+Your package is being shipped by Amazon Logistics and can be tracked here:
+https://track.amazon.com/tracking/113-7564829-1234567
+
+Delivery address:
+John Smith
+123 Main Street
+Madrid, 28001
+Spain
+
+If you have any questions about your order, visit Your Orders on Amazon.com.
+
+Thanks for shopping with us!
+
+Amazon Customer Service`,
+                hasAttachment: false,
+                hasLink: true,
+                hints: []
+            },
+            {
+                id: 9,
+                type: 'phishing',
+                difficulty: 'easy',
+                from_display: 'admin@company-it.com',
+                from_real: 'phisher123@temp-mail.org',
+                subject: 'Actualización obligatoria del sistema - Acción requerida',
+                preview: 'Por favor actualice sus credenciales inmediatamente...',
+                body: `Estimado empleado,
+
+Debido a una actualización crítica del sistema, todos los empleados deben actualizar sus credenciales de acceso antes del viernes.
+
+Para completar la actualización:
+1. Haga clic en: https://company-update.tk/login-update
+2. Ingrese su usuario y contraseña actual
+3. Establezca una nueva contraseña segura
+
+IMPORTANTE: Si no completa este proceso, perderá acceso a todos los sistemas de la empresa el lunes.
+
+Departamento de IT
+Soporte Técnico`,
+                hasAttachment: false,
+                hasLink: true,
+                hints: [
+                    'Dominio sospechoso (.tk) que no coincide con la empresa',
+                    'Solicita credenciales mediante enlace externo',
+                    'Urgencia artificial para forzar acción rápida sin verificación'
+                ]
+            },
+            {
+                id: 10,
+                type: 'ransomware',
+                difficulty: 'easy',
+                from_display: 'boss@yourcompany.com',
+                from_real: 'malware.distributer@guerrillamail.com',
+                subject: 'Contrato urgente - Revisar adjunto',
+                preview: 'Adjunto contrato importante que necesita revisión inmediata...',
+                body: `Hola,
+
+Adjunto el contrato del cliente principal que discutimos ayer. Necesito que lo revises urgentemente y me des tu opinión antes de las 3 PM.
+
+El archivo está comprimido por seguridad, la contraseña es: contract2024
+
+Por favor confirma cuando lo hayas revisado.
+
+Saludos,
+Director General`,
+                hasAttachment: true,
+                hasLink: false,
+                hints: [
+                    'Archivo adjunto con contraseña es una técnica común de malware',
+                    'Spoofing del remitente haciéndose pasar por el jefe',
+                    'Urgencia para evitar verificación de la autenticidad del correo'
+                ]
+            },
+            {
+                id: 11,
+                type: 'legitimate',
+                difficulty: 'medium',
+                from_display: 'support@dropbox.com',
+                from_real: 'no-reply@dropbox.com',
+                subject: 'Your Dropbox storage is almost full',
+                preview: 'Your Dropbox account is using 1.8 GB of 2 GB storage...',
+                body: `Hi there,
+
+Your Dropbox account is using 1.8 GB of your 2 GB storage limit.
+
+When your account is full, you won't be able to sync new files. To continue syncing, you can:
+
+• Upgrade to Dropbox Plus for 2 TB of storage
+• Delete files you no longer need
+• Move files to your computer and remove them from Dropbox
+
+Manage your storage:
+https://dropbox.com/account/storage
+
+Need help? Visit our Help Center:
+https://help.dropbox.com
+
+Thanks,
+The Dropbox Team`,
+                hasAttachment: false,
+                hasLink: true,
+                hints: []
+            },
+            {
+                id: 12,
+                type: 'phishing',
+                difficulty: 'easy',
+                from_display: 'security@netflix.com',
+                from_real: 'fake-netflix@temp-email.co',
+                subject: 'Tu cuenta Netflix ha sido suspendida',
+                preview: 'Hemos suspendido tu cuenta debido a un problema con el pago...',
+                body: `Hola,
+
+Hemos suspendido tu cuenta Netflix debido a un problema con tu método de pago.
+
+Para reactivar tu cuenta inmediatamente, actualiza tu información de facturación:
+
+https://netflix-billing-update.co/account/payment
+
+Si no actualizas tu información en 24 horas, tu cuenta será cancelada permanentemente y perderás todo tu historial de visualización.
+
+Equipo Netflix`,
+                hasAttachment: false,
+                hasLink: true,
+                hints: [
+                    'Dominio falso (.co) que no es el oficial de Netflix',
+                    'Amenaza de pérdida permanente para crear urgencia',
+                    'Netflix no suspende cuentas tan abruptamente por problemas de pago'
+                ]
+            },
+            // Emails nivel HARD/EXPERTO - más sofisticados
+            {
+                id: 13,
+                type: 'phishing',
+                difficulty: 'hard',
+                from_display: 'security@microsoft.com',
+                from_real: 'security@microsoftsupport.services',
+                subject: 'Security Alert: Review recent account activity',
+                preview: 'We noticed some unusual activity on your Microsoft account...',
+                body: `Hello,
+
+We've detected some unusual activity on your Microsoft account and want to make sure it was you.
+
+Recent sign-in activity:
+• Location: Madrid, Spain
+• Device: Windows 11 PC
+• Browser: Chrome
+• Time: Today at 2:30 PM
+
+If this was you, no action is needed. If you don't recognize this activity, please review your account security immediately.
+
+Review activity: https://account.microsoft.com/security/signin-activity
+
+Stay secure,
+Microsoft Account Team
+
+This is an automated message. Please do not reply to this email.`,
+                hasAttachment: false,
+                hasLink: true,
+                hints: [
+                    'El dominio usa "microsoftsupport.services" en lugar de "microsoft.com"',
+                    'Microsoft nunca usa dominios externos para notificaciones de seguridad',
+                    'La URL podría redirigir a un sitio de phishing'
+                ]
+            },
+            {
+                id: 14,
+                type: 'phishing',
+                difficulty: 'hard',
+                from_display: 'notifications@paypal.com',
+                from_real: 'notifications@paypal-security.info',
+                subject: 'Transaction confirmation - €450.00 sent',
+                preview: 'You sent €450.00 to merchant@techstore.com via PayPal...',
+                body: `Transaction Details
+
+Amount: €450.00 EUR
+Recipient: merchant@techstore.com  
+Transaction ID: PP-2024-891234567
+Date: ${new Date().toLocaleDateString()}
+
+If you did not authorize this transaction, please contact us immediately.
+
+Contact Support: https://paypal.com/dispute
+View Transaction: https://paypal.com/activity/payment/PP-2024-891234567
+
+Thank you for using PayPal.`,
+                hasAttachment: false,
+                hasLink: true,
+                hints: [
+                    'El dominio "paypal-security.info" no es el oficial de PayPal',
+                    'PayPal oficial siempre usa "paypal.com" para emails importantes',
+                    'Crea alarma con una transacción falsa para que actúes rápido'
+                ]
+            },
+            {
+                id: 15,
+                type: 'legitimate',
+                difficulty: 'hard', 
+                from_display: 'team@slack.com',
+                from_real: 'notifications@slack.com',
+                subject: 'Your workspace security settings have been updated',
+                preview: 'Hello! This is a notification that your workspace security...',
+                body: `Hi there,
+
+This is to inform you that the security settings for your Slack workspace "TechCorp" have been updated by your workspace admin.
+
+Changes made:
+• Two-factor authentication is now required for all members
+• Session timeout reduced to 24 hours
+• External app permissions updated
+
+These changes will take effect immediately. You may need to re-authenticate when you next access Slack.
+
+If you have questions, contact your workspace admin or visit our Help Center.
+
+The Slack Team
+slack.com`,
+                hasAttachment: false,
+                hasLink: false,
+                hints: []
+            },
+            {
+                id: 16,
+                type: 'phishing',
+                difficulty: 'hard',
+                from_display: 'support@apple.com',
+                from_real: 'support@apple-security.support',
+                subject: 'Your Apple ID was used to sign in on a new device',
+                preview: 'Your Apple ID was used to sign in to a new iPhone...',
+                body: `Dear Apple Customer,
+
+Your Apple ID (user@example.com) was used to sign in to a new iPhone 15 Pro in Barcelona, Spain.
+
+Device Information:
+Model: iPhone 15 Pro (256GB)
+Color: Natural Titanium
+Location: Barcelona, Spain
+Date: ${new Date().toLocaleDateString()} at 11:42 PM
+
+If this was you, you can ignore this email. If you suspect unauthorized access, secure your account immediately.
+
+Secure Account: https://appleid.apple.com/security
+Change Password: https://appleid.apple.com/password/verify
+
+Apple Support`,
+                hasAttachment: false,
+                hasLink: true,
+                hints: [
+                    'El dominio "apple-security.support" no pertenece a Apple',
+                    'Apple siempre usa "apple.com" o "icloud.com" para comunicaciones oficiales',
+                    'Imita perfectamente el formato de emails reales de Apple'
+                ]
+            }
+        ];
+
+        // Variables del juego
+        let currentLevel = 1; // 1=Principiante, 2=Intermedio, 3=Experto
+        let currentRound = 1;
+        let currentScore = 0;
+        let timeRemaining = 300;
+        let gameTimer = null;
+        let currentEmails = [];
+        let selectedEmailId = null;
+        let emailClassified = {};
+        let emailOpenTime = {};
+        let hintsUsed = {};
+        let roundResults = [];
+        let soundEnabled = true;
+        let audioContext = null;
+        let audioInitialized = false;
+        
+        // Configuración de niveles
+        const levelConfig = {
+            1: { // Principiante
+                name: 'Principiante',
+                description: 'Emails con señales obvias de fraude',
+                timeLimit: 420, // 7 minutos
+                emailsPerRound: 3,
+                hintCost: 0, // Pistas gratis
+                difficulty: ['easy', 'medium']
+            },
+            2: { // Intermedio
+                name: 'Intermedio', 
+                description: 'Mezcla de emails fáciles y moderados',
+                timeLimit: 300, // 5 minutos
+                emailsPerRound: 5,
+                hintCost: 10,
+                difficulty: ['medium', 'hard']
+            },
+            3: { // Experto
+                name: 'Experto',
+                description: 'Solo emails sofisticados y sutiles',
+                timeLimit: 180, // 3 minutos
+                emailsPerRound: 7,
+                hintCost: null, // Sin pistas
+                difficulty: ['hard']
+            }
+        };
+
+        // Level Selection Functions
+        function selectLevel(level) {
+            playClickSound();
+            currentLevel = level;
+            
+            // Update visual selection
+            document.querySelectorAll('.level-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            event.target.closest('.level-option').classList.add('selected');
+        }
+
+        // Sound Effects Functions
+        function initAudio() {
+            if (audioInitialized) return;
+            
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Handle suspended context (required by modern browsers)
+                if (audioContext.state === 'suspended') {
+                    audioContext.resume().then(() => {
+                        console.log('AudioContext resumed');
+                        audioInitialized = true;
+                    }).catch(e => {
+                        console.log('AudioContext resume failed:', e);
+                        soundEnabled = false;
+                    });
+                } else {
+                    audioInitialized = true;
+                }
+            } catch (e) {
+                console.log('Web Audio API not supported:', e);
+                soundEnabled = false;
+            }
+        }
+
+        function playSound(frequency, duration, type = 'sine') {
+            if (!soundEnabled || !audioContext) return;
+            
+            try {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = frequency;
+                oscillator.type = type;
+                
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration);
+            } catch (e) {
+                console.log('Audio playback failed:', e);
+            }
+        }
+
+        function playCorrectSound() {
+            playSound(800, 0.3, 'sine');
+            setTimeout(() => playSound(1000, 0.2, 'sine'), 100);
+        }
+
+        function playIncorrectSound() {
+            playSound(300, 0.5, 'sawtooth');
+        }
+
+        function playClickSound() {
+            playSound(600, 0.1, 'square');
+        }
+
+        function playHintSound() {
+            playSound(500, 0.2, 'triangle');
+        }
+
+        function playTimerWarning() {
+            playSound(1200, 0.3, 'sine');
+            setTimeout(() => playSound(1200, 0.3, 'sine'), 400);
+        }
+
+        // Visual Effects Functions
+        function createScorePopup(points, isPositive) {
+            const popup = document.createElement('div');
+            popup.className = `score-popup ${isPositive ? 'positive' : 'negative'}`;
+            popup.textContent = `${isPositive ? '+' : ''}${points}`;
+            document.body.appendChild(popup);
+            
+            // Remove popup after animation
+            popup.addEventListener('animationend', () => {
+                if (document.body.contains(popup)) {
+                    document.body.removeChild(popup);
+                }
+            });
+            
+            // Fallback removal
+            setTimeout(() => {
+                if (document.body.contains(popup)) {
+                    document.body.removeChild(popup);
+                }
+            }, 2000);
+        }
+
+        function addEmailCardEffect(emailId, effectClass) {
+            const card = document.getElementById(`email-${emailId}`);
+            if (card) {
+                card.classList.add(effectClass);
+                
+                // Remove effect class after animation
+                const handleAnimationEnd = () => {
+                    card.classList.remove(effectClass);
+                    card.removeEventListener('animationend', handleAnimationEnd);
+                };
+                card.addEventListener('animationend', handleAnimationEnd);
+                
+                // Fallback removal
+                setTimeout(() => {
+                    card.classList.remove(effectClass);
+                }, 1200);
+            }
+        }
+
+        function startGame() {
+            // Initialize audio with user gesture (required by browsers)
+            initAudio();
+            
+            // Play click sound after audio is initialized
+            setTimeout(() => playClickSound(), 100);
+            
+            const startScreen = document.getElementById('startScreen');
+            const gameScreen = document.getElementById('gameScreen');
+            
+            // Smooth transition out
+            startScreen.style.transition = 'opacity 0.5s ease-out, transform 0.5s ease-out';
+            startScreen.style.opacity = '0';
+            startScreen.style.transform = 'scale(0.9) translateY(-30px)';
+            
+            setTimeout(() => {
+                startScreen.style.display = 'none';
+                gameScreen.style.display = 'block';
+                gameScreen.style.opacity = '0';
+                gameScreen.style.transform = 'scale(0.9) translateY(30px)';
+                gameScreen.style.transition = 'opacity 0.8s ease-out, transform 0.8s ease-out';
+                
+                // Trigger enter animation
+                requestAnimationFrame(() => {
+                    gameScreen.style.opacity = '1';
+                    gameScreen.style.transform = 'scale(1) translateY(0)';
+                });
+                
+                loadNewRound();
+            }, 500);
+        }
+
+        function loadNewRound() {
+            // Reset variables
+            selectedEmailId = null;
+            emailClassified = {};
+            emailOpenTime = {};
+            hintsUsed = {};
+            roundResults = [];
+            
+            // Configure round based on current level
+            const config = levelConfig[currentLevel];
+            timeRemaining = config.timeLimit;
+            
+            // Filter emails by difficulty level
+            const availableEmails = emailDatabase.filter(email => 
+                config.difficulty.includes(email.difficulty)
+            );
+            
+            // Select random emails according to level configuration
+            currentEmails = availableEmails
+                .sort(() => 0.5 - Math.random())
+                .slice(0, config.emailsPerRound);
+            
+            // Update UI
+            updateDisplay();
+            displayEmails();
+            clearEmailViewer();
+            
+            // Start timer
+            startTimer();
+        }
+
+        function updateDisplay() {
+            const scoreElement = document.getElementById('score');
+            const roundElement = document.getElementById('round');
+            
+            // Animate score changes
+            if (scoreElement.textContent !== currentScore.toString()) {
+                scoreElement.style.transform = 'scale(1.2)';
+                scoreElement.style.transition = 'transform 0.3s ease';
+                scoreElement.textContent = currentScore;
+                
+                setTimeout(() => {
+                    scoreElement.style.transform = 'scale(1)';
+                }, 300);
+            }
+            
+            roundElement.textContent = currentRound;
+            updateTimer();
+        }
+
+        function displayEmails() {
+            const emailList = document.getElementById('emailList');
+            emailList.innerHTML = '';
+            
+            currentEmails.forEach(email => {
+                const emailCard = document.createElement('div');
+                emailCard.className = 'email-card';
+                emailCard.id = `email-${email.id}`;
+                
+                if (emailClassified[email.id]) {
+                    emailCard.classList.add('classified');
+                }
+                
+                emailCard.innerHTML = `
+                    <div class="email-header">
+                        <div class="email-from">${email.from_real}</div>
+                        <div class="email-indicators">
+                            ${email.hasAttachment ? '<span class="indicator attachment">📎</span>' : ''}
+                            ${email.hasLink ? '<span class="indicator link">🔗</span>' : ''}
+                        </div>
+                    </div>
+                    <div class="email-subject">${email.subject}</div>
+                    <div class="email-preview">${email.preview}</div>
+                `;
+                
+                emailCard.addEventListener('click', () => {
+                    playClickSound();
+                    openEmail(email);
+                });
+                emailList.appendChild(emailCard);
+            });
+        }
+
+        function openEmail(email) {
+            if (emailClassified[email.id]) return;
+            
+            selectedEmailId = email.id;
+            if (!emailOpenTime[email.id]) {
+                emailOpenTime[email.id] = Date.now();
+            }
+            
+            // Update selection visual
+            document.querySelectorAll('.email-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            document.getElementById(`email-${email.id}`).classList.add('selected');
+            
+            // Display full email
+            const emailContent = document.getElementById('emailContent');
+            emailContent.innerHTML = `
+                <div class="email-full">
+                    <div class="header-info">
+                        <div><strong>De:</strong> ${email.from_real}</div>
+                        <div><strong>Asunto:</strong> ${email.subject}</div>
+                        <div><strong>Adjunto:</strong> ${email.hasAttachment ? 'Sí' : 'No'}</div>
+                        <div><strong>Enlaces:</strong> ${email.hasLink ? 'Sí' : 'No'}</div>
+                    </div>
+                    <div class="email-body">${email.body}</div>
+                </div>
+                
+                <button class="hint-button" onclick="showHint(${email.id})" id="hint-btn-${email.id}">
+                    💡 Usar Pista ${levelConfig[currentLevel].hintCost === null ? '(No disponible)' : 
+                                  levelConfig[currentLevel].hintCost === 0 ? '(Gratis)' : 
+                                  `(-${levelConfig[currentLevel].hintCost} puntos)`}
+                </button>
+                
+                <div class="classification-buttons">
+                    <button class="classify-btn phishing" onclick="playClickSound(); classifyEmail(${email.id}, 'phishing')">
+                        🎣 PHISHING
+                    </button>
+                    <button class="classify-btn ransomware" onclick="playClickSound(); classifyEmail(${email.id}, 'ransomware')">
+                        🔒 RANSOMWARE/EXTORSIÓN
+                    </button>
+                    <button class="classify-btn legitimate" onclick="playClickSound(); classifyEmail(${email.id}, 'legitimate')">
+                        ✅ LEGÍTIMO
+                    </button>
+                </div>
+                
+                <div id="feedback-${email.id}"></div>
+            `;
+        }
+
+        function showHint(emailId) {
+            const email = currentEmails.find(e => e.id === emailId);
+            if (!email || email.type === 'legitimate') return;
+            
+            const config = levelConfig[currentLevel];
+            
+            // Check if hints are available for this level
+            if (config.hintCost === null) {
+                alert('¡Las pistas no están disponibles en el nivel Experto!');
+                return;
+            }
+            
+            playHintSound();
+            
+            // Apply hint cost based on level
+            const cost = config.hintCost;
+            if (cost > 0) {
+                createScorePopup(-cost, false);
+                currentScore -= cost;
+            }
+            
+            hintsUsed[emailId] = true;
+            updateDisplay();
+            
+            const feedbackDiv = document.getElementById(`feedback-${emailId}`);
+            const costText = cost === 0 ? ' (Gratis)' : ` (-${cost} puntos)`;
+            feedbackDiv.innerHTML = `
+                <div class="hints">
+                    <h4>💡 Pistas de Seguridad${costText}:</h4>
+                    <ul>
+                        ${email.hints.map(hint => `<li>${hint}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+        }
+
+        function classifyEmail(emailId, classification) {
+            if (emailClassified[emailId]) return;
+            
+            const email = currentEmails.find(e => e.id === emailId);
+            const isCorrect = classification === email.type;
+            const openTime = emailOpenTime[emailId];
+            const classifyTime = Date.now();
+            const timeToClassify = (classifyTime - openTime) / 1000;
+            const usedHint = hintsUsed[emailId] || false;
+            
+            let points = 0;
+            let speed = '';
+            
+            if (isCorrect) {
+                if (timeToClassify <= 30) {
+                    points = 100;
+                    speed = 'rápido';
+                } else {
+                    points = 60;
+                    speed = 'tardío';
+                }
+            } else {
+                points = -50;
+                speed = '';
+            }
+            
+            currentScore += points;
+            emailClassified[emailId] = {
+                classification: classification,
+                correct: isCorrect,
+                points: points,
+                usedHint: usedHint
+            };
+            
+            // Play sound and show visual feedback
+            if (isCorrect) {
+                playCorrectSound();
+                createScorePopup(points, true);
+                addEmailCardEffect(emailId, 'correct-flash');
+            } else {
+                playIncorrectSound();
+                createScorePopup(points, false);
+                addEmailCardEffect(emailId, 'incorrect-shake');
+            }
+            
+            // Update visual
+            setTimeout(() => {
+                document.getElementById(`email-${emailId}`).classList.add('classified');
+            }, 600);
+            
+            // Show feedback
+            const feedbackDiv = document.getElementById(`feedback-${emailId}`);
+            const feedbackClass = isCorrect ? 'correct' : 'incorrect';
+            const correctType = email.type.toUpperCase();
+            
+            let feedbackHTML = `
+                <div class="feedback ${feedbackClass}">
+                    ${isCorrect ? '✅ ¡CORRECTO!' : '❌ INCORRECTO'}
+                    <br>
+                    ${isCorrect ? `+${points} puntos (${speed})` : `${points} puntos`}
+                    <br>
+                    Tipo real: ${correctType}
+                </div>
+            `;
+            
+            // Show hints if wrong and email is malicious
+            if (!isCorrect && email.type !== 'legitimate') {
+                feedbackHTML += `
+                    <div class="hints">
+                        <h4>🔍 Señales de Alerta:</h4>
+                        <ul>
+                            ${email.hints.map(hint => `<li>${hint}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+            
+            feedbackDiv.innerHTML = feedbackHTML;
+            
+            // Store result
+            roundResults.push({
+                email: email,
+                classification: classification,
+                correct: isCorrect,
+                points: points,
+                usedHint: usedHint
+            });
+            
+            updateDisplay();
+            
+            // Auto-open next unclassified email after a short delay
+            setTimeout(() => {
+                const nextEmail = currentEmails.find(e => !emailClassified[e.id]);
+                if (nextEmail) {
+                    openEmail(nextEmail);
+                }
+            }, 1200);
+            
+            // Check if round is complete
+            if (Object.keys(emailClassified).length === currentEmails.length) {
+                setTimeout(() => showRoundSummary(), 1500);
+            }
+        }
+
+        function startTimer() {
+            if (gameTimer) clearInterval(gameTimer);
+            
+            gameTimer = setInterval(() => {
+                timeRemaining--;
+                updateTimer();
+                
+                if (timeRemaining <= 60) {
+                    const timerElement = document.getElementById('timer');
+                    if (!timerElement.classList.contains('warning')) {
+                        timerElement.classList.add('warning');
+                        playTimerWarning();
+                        if (timeRemaining === 60) {
+                            alert('⚠️ ¡Atención! Solo queda 1 minuto para completar la ronda.');
+                        }
+                    }
+                }
+                
+                if (timeRemaining <= 0) {
+                    clearInterval(gameTimer);
+                    showRoundSummary();
+                }
+            }, 1000);
+        }
+
+        function updateTimer() {
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            document.getElementById('timer').textContent = 
+                `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function showRoundSummary() {
+            clearInterval(gameTimer);
+            document.getElementById('timer').classList.remove('warning');
+            
+            const summary = document.getElementById('summaryContent');
+            const correct = roundResults.filter(r => r.correct).length;
+            const total = currentEmails.length;
+            const classified = roundResults.length;
+            const unclassified = total - classified;
+            
+            let summaryHTML = `
+                <h3>Ronda ${currentRound} Completada</h3>
+                <p><strong>Puntuación Total:</strong> ${currentScore}</p>
+                <p><strong>Correos Correctos:</strong> ${correct}/${classified}</p>
+                <p><strong>Correos No Clasificados:</strong> ${unclassified}</p>
+                <br>
+                <h4>Detalles:</h4>
+            `;
+            
+            currentEmails.forEach(email => {
+                const result = roundResults.find(r => r.email.id === email.id);
+                if (result) {
+                    const icon = result.correct ? '✅' : '❌';
+                    summaryHTML += `
+                        <p>${icon} ${email.subject} - ${result.classification.toUpperCase()} 
+                        (Real: ${email.type.toUpperCase()}) [${result.points} pts]</p>
+                    `;
+                } else {
+                    summaryHTML += `
+                        <p>⏰ ${email.subject} - NO CLASIFICADO (Real: ${email.type.toUpperCase()})</p>
+                    `;
+                }
+            });
+            
+            summary.innerHTML = summaryHTML;
+            
+            const summaryElement = document.getElementById('roundSummary');
+            summaryElement.style.display = 'block';
+            summaryElement.style.opacity = '0';
+            summaryElement.style.transform = 'translateY(50px) scale(0.9)';
+            summaryElement.style.transition = 'opacity 0.8s ease-out, transform 0.8s ease-out';
+            
+            // Animate in
+            requestAnimationFrame(() => {
+                summaryElement.style.opacity = '1';
+                summaryElement.style.transform = 'translateY(0) scale(1)';
+            });
+        }
+
+        function nextRound() {
+            playClickSound();
+            currentRound++;
+            
+            const summaryElement = document.getElementById('roundSummary');
+            summaryElement.style.transition = 'opacity 0.5s ease-out, transform 0.5s ease-out';
+            summaryElement.style.opacity = '0';
+            summaryElement.style.transform = 'translateY(50px) scale(0.9)';
+            
+            setTimeout(() => {
+                summaryElement.style.display = 'none';
+                loadNewRound();
+            }, 500);
+        }
+
+        function clearEmailViewer() {
+            document.getElementById('emailContent').innerHTML = `
+                <p style="text-align: center; color: #666; margin-top: 50px;">
+                    Selecciona un correo para ver su contenido completo
+                </p>
+            `;
+        }
+
+        // Initialize game
+        window.onload = function() {
+            // Game is ready to start
+        };
+    </script>
+</body>
+</html>
